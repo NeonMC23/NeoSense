@@ -37,7 +37,10 @@ for required in \
     "${TOP}/bin/neosensed" \
     "${TOP}/packaging/neosensed.service" \
     "${TOP}/packaging/neosensed-failsafe.service" \
+    "${TOP}/packaging/nbfc/README.md" \
+    "${TOP}/packaging/nbfc/0001-access-controlled-socket.patch" \
     "${TOP}/docs/CLI.md" \
+    "${TOP}/docs/platforms/cachyos.md" \
     "${TOP}/completions/neosense.bash" \
     "${TOP}/completions/neosense.zsh" \
     "${TOP}/completions/neosense.fish" \

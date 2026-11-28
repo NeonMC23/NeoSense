@@ -39,7 +39,7 @@ SOURCE_EPOCH="$(git show -s --format=%ct HEAD 2>/dev/null || date +%s)"
 NAME="neosense-${VERSION}-${TARGET}"
 STAGE="${OUTPUT}/${NAME}"
 rm -rf "${STAGE}"
-mkdir -p "${STAGE}/bin" "${STAGE}/packaging" "${STAGE}/docs" "${STAGE}/completions" "${STAGE}/installer/lib"
+mkdir -p "${STAGE}/bin" "${STAGE}/packaging/nbfc" "${STAGE}/docs/platforms" "${STAGE}/completions" "${STAGE}/installer/lib"
 
 install -m755 target/release/neosense "${STAGE}/bin/neosense"
 install -m755 target/release/neosensed "${STAGE}/bin/neosensed"
@@ -52,7 +52,9 @@ for extra in SECURITY.md CONTRIBUTING.md; do
     fi
 done
 install -m644 packaging/neosensed.service packaging/neosensed-failsafe.service "${STAGE}/packaging/"
+install -m644 packaging/nbfc/README.md packaging/nbfc/0001-access-controlled-socket.patch "${STAGE}/packaging/nbfc/"
 install -m644 docs/*.md "${STAGE}/docs/"
+install -m644 docs/platforms/*.md "${STAGE}/docs/platforms/"
 
 for shell in bash zsh fish elvish powershell; do
     target/release/neosense completions "${shell}" > "${STAGE}/completions/neosense.${shell}"
