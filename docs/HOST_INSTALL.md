@@ -287,8 +287,9 @@ packaging commits after that build do not change the binaries.
 ### Prepared controlled deployment (not executed by this mission)
 
 Use this checklist for any further deployment or for another host. An active
-supervisor is restarted by the installer; its shutdown fail-safe returns NBFC
-to automatic mode.
+supervisor is restarted by the installer through its orderly shutdown path,
+which returns NBFC to automatic mode; the separate `OnFailure` fail-safe unit
+is not started by a clean restart.
 
 1. Verify the archive before use:
    `sha256sum -c SHA256SUMS`, inspect `BUILD-INFO` (commit, version, target),

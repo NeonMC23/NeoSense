@@ -341,10 +341,12 @@ Abort immediately and restore automatic mode if any of these occurs:
    CLI disappears. With the
    installed config the expected EC modes are manual (`0x0c`/`0x30`), because
    NBFC's automatic policy owns them; this is not a recovery failure.
-2. If the supervisor is unresponsive: restart `neosensed` (its authorized
-   ExecStopPost fail-safe returns NBFC to automatic mode), then verify.
-3. If NBFC itself is stuck: restart `nbfc_service` (the preserved unit has no
-   `reset-ec`) and verify automatic mode.
+2. If the supervisor is unresponsive: restart `neosensed`. Its orderly
+   shutdown restores NBFC automatic mode; the `OnFailure` fail-safe unit is
+   only for a failed unit. Then verify.
+3. If NBFC itself is stuck: restart `nbfc_service` only after reviewing its
+   unit. The stock 0.5.4 unit may run `nbfc reset-ec` on stop; that is a real
+   EC reset and must be treated as a hardware write.
 4. Last resort: reboot. Do not issue arbitrary EC writes to recover.
 5. Keep the machine under observation for at least five minutes after recovery
    and confirm both fans and temperatures return to the pre-test range.

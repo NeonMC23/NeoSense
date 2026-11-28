@@ -412,7 +412,7 @@ if [ "${SERVICE_WAS_ACTIVE}" -eq 1 ]; then
     if [ "${NO_RESTART}" -eq 1 ]; then
         printf "The running supervisor was left unchanged. Restart neosensed before relying on the new binaries.\n"
     else
-        printf "The running supervisor was restarted and verified. Its designed fail-safe may have returned NBFC to automatic mode.\n"
+        printf "The running supervisor was restarted and verified. Its orderly shutdown returned NBFC to automatic mode; no stop-time fail-safe unit was run.\n"
     fi
 else
     printf "An inactive supervisor is not started automatically. No fan setting was changed.\n"

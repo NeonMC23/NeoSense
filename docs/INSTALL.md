@@ -221,8 +221,9 @@ multiple controllers against the same physical fan.
   changed. `--software-only` is explicit and does not start the supervisor.
 - An interrupted `install.sh` triggers its rollback trap. Package-manager
   transactions are owned by the distribution package manager.
-- The running supervisor's designed fail-safe may restore NBFC automatic mode
-  when it stops or is restarted. No new fan target is issued by the installer.
+- A running supervisor is restarted through its orderly shutdown path, which
+  restores NBFC automatic mode. A clean stop/restart does not run the separate
+  `OnFailure` fail-safe unit, and the installer issues no new fan target.
 - Uninstall stops the NeoSense supervisor, preserves custom profiles and
   validation evidence, and does not touch NBFC.
 
