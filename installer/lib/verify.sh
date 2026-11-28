@@ -230,7 +230,7 @@ verify_run() {
     verify_info "checks" "failed ${V_CHECK_FAIL} / warnings ${V_CHECK_WARN}"
     if [ "${final}" = "READY_WITH_LIMITATIONS" ]; then
         log_warn "Software and backend are operational; independent RPM/airflow calibration and physical mapping remain unverified."
-        log_warn "Operator-attested CPU/GPU actuator response is documented in docs/VALIDATION_RESULTS.md."
+        log_warn "Actuator evidence is documented in docs/VALIDATION_RESULTS.md and docs/CACHYOS_FINALIZATION.md."
     elif [ "${final}" = "CONTROL_NOT_ELIGIBLE" ]; then
         log_warn "Software is installed, but current hardware policy does not permit manual control."
         log_warn "Run: neosense diagnose"
