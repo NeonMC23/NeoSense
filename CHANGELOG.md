@@ -3,6 +3,23 @@
 All notable user-visible changes are documented here. The format follows
 Keep a Changelog and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+- systemd: a clean `neosensed` stop or restart no longer runs a hardware
+  fail-safe. Last-resort recovery moved to `neosensed-failsafe.service`,
+  triggered by `OnFailure=` only when the supervisor unit actually fails.
+- The installer now installs, backs up, rolls back and uninstalls both units.
+
+### Added
+
+- `packaging/nbfc/` contains the minimal 0.5.4 root-only socket patch used for
+  protected manual control on the CachyOS host, with build and upgrade notes.
+- `docs/CACHYOS_FINALIZATION.md` records the host setup, live CPU/GPU actuator
+  observations, presets/profile tests, systemd recovery tests and remaining
+  limits.
+
 ## [2.4.0] — 2026-11-19
 
 ### Added

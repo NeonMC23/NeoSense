@@ -1,0 +1,52 @@
+From 9da010d6a2e8351bdf6900d6c3643f1e742af936 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] server: create the control socket root-only
+
+NBFC 0.5.4 creates its control socket with chmod 0666. NeoSense's manual
+control gate rejects that socket because any local process can bypass the
+supervisor. Create the socket under umask 0077 and enforce mode 0600 after
+bind(), closing both the final mode and the bind/chmod window.
+
+This is a local integration patch, not an upstream change. It keeps the
+supervisor (UID 0) able to connect and makes ordinary local clients fail at
+connect time.
+
+diff --git a/src/server.c b/src/server.c
+index 72f4a91..4614962 100644
+--- a/src/server.c
++++ b/src/server.c
+@@ -156,6 +156,11 @@ static Error Server_Command_Status(int socket, const nx_json* json) {
+  */
+ Error Server_Init(void) {
+   Error e = err_success();
++  /* NeoSense runs NBFC under a root supervisor. The socket must never be
++   * world- or group-writable: a local process could otherwise bypass the
++   * supervisor and write fan state directly. 0077 also closes the window
++   * between bind() and chmod(). */
++  mode_t previous_umask = umask(0077);
+ 
+   memset(&Server_Address, 0, sizeof(Server_Address));
+   Server_Address.sun_family = AF_UNIX;
+@@ -171,17 +176,20 @@ static Error Server_Command_Status(int socket, const nx_json* json) {
+     goto error;
+   }
+ 
+-  if (chmod(NBFC_SOCKET_PATH, 0666) < 0) {
++  if (chmod(NBFC_SOCKET_PATH, 0600) < 0) {
+     e = err_chain_stdlib(err_string(NBFC_SOCKET_PATH), "chmod()");
+     goto error;
+   }
+ 
++  umask(previous_umask);
++
+   if (listen(Server_FD, 3) < 0) {
+     e = err_stdlib("listen()");
+     goto error;
+   }
+ 
+ error:
++  umask(previous_umask);
+   if (e)
+     Server_Close();
+ 
+-- 
+2.51.2

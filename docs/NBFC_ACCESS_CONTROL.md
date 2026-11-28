@@ -4,6 +4,11 @@ Status: implemented and installed on the development host (patched 0.5.4);
 not submitted upstream. The patch and package are reproducible and the host
 validation is recorded below.
 
+The minimal root-only-socket portion used by the current CachyOS host is kept
+in [`packaging/nbfc/`](../packaging/nbfc/README.md). The larger reviewed
+configuration/peer-credential design below remains the suggested upstream
+contract.
+
 ## Problem
 
 NBFC-Linux creates its control socket in `src/server.c` with:
