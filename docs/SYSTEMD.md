@@ -16,16 +16,18 @@ Socket: `/run/neosense/neosensed.sock`, `root:neosense`, `0660`. Runtime directo
 ## Unit
 
 `packaging/neosensed.service` installed as `/etc/systemd/system/neosensed.service`.
+`packaging/neosensed-failsafe.service` is installed alongside it.
 
 - `Type=notify`, `NotifyAccess=main`, `WatchdogSec=10s`.
-- `TimeoutStartSec=30s`, `TimeoutStopSec=30s` so the `ExecStopPost` fail-safe can finish its NBFC calls.
+- `TimeoutStartSec=30s`, `TimeoutStopSec=30s` so orderly shutdown recovery can finish its NBFC calls.
 - `Restart=on-failure`, `RestartSec=2s`, start limits.
 - `RuntimeDirectory=neosense`, mode `0750`, no preserve.
 - `StateDirectory=neosense`, mode `0750`: persistent custom curves at
   `/var/lib/neosense/profiles.json` (the supervisor is the only writer).
 - `User=root`, `Group=neosense`, `UMask=0007`.
 - `NEOSENSE_SOCKET_GROUP=neosense`, explicit socket path.
-- `ExecStopPost=neosensed --fail-safe`.
+- `OnFailure=neosensed-failsafe.service`. There is deliberately **no**
+  `ExecStopPost` fail-safe: a clean stop or restart must not write to the EC.
 - Hardening: `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectControlGroups`, `RestrictAddressFamilies=AF_UNIX AF_NETLINK`, `LockPersonality`, `SystemCallArchitectures=native`.
 
 No `PrivateDevices`, capability-narrowing or syscall filter is enabled without hardware validation.
@@ -43,14 +45,18 @@ The watchdog does not guarantee physical fan motion, EC correctness or sensor ac
 
 | Event | Behaviour |
 |---|---|
-| SIGTERM/stop | STOPPING, automatic recovery, socket removal, ExecStopPost |
-| Init failure | no READY; startup fails |
-| SIGKILL/OOM | no Rust handler; ExecStopPost |
-| Watchdog expiry | systemd kills/restarts; ExecStopPost |
+| SIGTERM/stop or `systemctl restart` | STOPPING, automatic recovery, socket removal. No fail-safe unit, no extra hardware write. |
+| Init failure | no READY; startup fails; `OnFailure` starts the fail-safe helper |
+| SIGKILL/OOM | no Rust handler; the failed unit starts `neosensed-failsafe.service` |
+| Watchdog expiry | systemd kills the unit; the failed unit starts `neosensed-failsafe.service` |
 | Repeated restart | bounded by start limits |
 | Recovery action fails | explicit `fail-safe` state with the failure reason; automatic mode is retried twice with a bounded backoff (2 s, 4 s), health reports unhealthy immediately with `recovery.attempts`/`recovery.exhausted`, so the watchdog stops. The supervisor then restarts and re-runs startup recovery |
 
-`neosensed --fail-safe` calls `nbfc set -a`, re-reads status, verifies all fans report automatic mode, and exits non-zero otherwise. It is idempotent, does not call `reset-ec`, and does not modify NBFC config.
+`neosensed-failsafe.service` runs `neosensed --fail-safe`, which calls
+`nbfc set -a`, re-reads status, verifies all fans report automatic mode, and
+exits non-zero otherwise. It is idempotent, does not call `reset-ec`, and does
+not modify NBFC config. Because it is reached through `OnFailure`, a clean
+stop/restart never triggers an additional EC write.
 
 ## Validation performed
 
@@ -59,8 +65,13 @@ With a fake `nbfc` in `PATH` (no hardware writes) and a temporary socket:
 - user `systemd-run` unit with `Type=notify`/`WatchdogSec=10s`: active after 11 s, READY recognised;
 - clean stop;
 - SIGKILL of `MainPID` followed by systemd restart with a new PID;
-- `ExecStopPost` wrapper invoked; fake `set -a` and verified automatic state;
+- (historical design) `ExecStopPost` wrapper invoked; fake `set -a` and verified automatic state;
 - `neosense fan auto` without sudo through the temporary socket.
+
+The `ExecStopPost` observations above predate the `OnFailure` lifecycle. The
+current unit's clean-stop/`OnFailure` split still needs a real-host or
+container re-test; the source test asserts the unit shape but cannot prove
+systemd's failed-state transition.
 
 A disposable rootless Podman container (Fedora 44, systemd 259, privileged
 container namespace) was also used to validate the installed unit and archive:
@@ -72,7 +83,7 @@ container namespace) was also used to validate the installed unit and archive:
 - `WatchdogUSec=10s` remained active past the watchdog interval;
 - a non-root user in `neosense` could call `neosense service status` and
   `fan auto` over IPC; an outsider received exit 4;
-- clean stop removed the runtime directory and invoked the fail-safe path;
+- clean stop removed the runtime directory (historical run also invoked the then-current `ExecStopPost`);
 - `SIGKILL` of `MainPID` caused a restart (`NRestarts=1`) and a new PID;
 - `neosense diagnose --json` was consulted as a read-only check;
 - a second archive install performed an in-place upgrade with a backup and
@@ -103,7 +114,7 @@ It was installed in a disposable privileged rootless Podman container
 - `fan auto` as a group member succeeded through the supervisor;
 - `fan set` exited 8 and the fake backend log contained no `set -f` write;
 - watchdog stayed active beyond `WatchdogUSec=10s`;
-- clean stop removed the runtime directory and invoked the fail-safe path;
+- clean stop removed the runtime directory (historical run also invoked the then-current `ExecStopPost`);
 - SIGKILL of `MainPID` produced a new PID and `NRestarts=1`;
 - reinstall of the same archive created a second backup and preserved the
   installed hashes;

@@ -118,16 +118,41 @@ fn packaged_unit_keeps_the_authorized_fail_safe_lifecycle() {
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap();
-    // The only stop-time backend write must be the authorized automatic-mode
-    // fail-safe. Never the upstream reset-ec lifecycle.
+    let failsafe = std::fs::read_to_string(format!(
+        "{}/packaging/neosensed-failsafe.service",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    // A clean stop/restart must not write to the EC. Recovery is an explicit
+    // OnFailure unit, and it must never use the upstream reset-ec lifecycle.
     assert!(
-        unit.contains("ExecStopPost=/usr/local/bin/neosensed --fail-safe"),
-        "missing fail-safe ExecStopPost"
+        unit.contains("OnFailure=neosensed-failsafe.service"),
+        "missing fail-safe OnFailure dependency"
+    );
+    assert!(
+        !unit.contains("ExecStopPost="),
+        "a clean stop must not invoke a hardware fail-safe"
+    );
+    assert!(
+        failsafe.contains("ExecStart=/usr/local/bin/neosensed --fail-safe"),
+        "missing fail-safe helper"
     );
     assert!(!unit.contains("reset-ec"), "reset-ec must not be installed");
     assert!(
+        !failsafe.contains("reset-ec"),
+        "reset-ec must not be installed"
+    );
+    assert!(
         !unit.contains("/usr/bin/nbfc"),
         "the unit must not invoke the NBFC CLI directly"
+    );
+    assert!(
+        !failsafe.contains("/usr/bin/nbfc"),
+        "the fail-safe unit must not invoke the NBFC CLI directly"
+    );
+    assert!(
+        failsafe.contains("RestrictAddressFamilies=AF_UNIX"),
+        "the fail-safe helper must retain the Unix-socket sandbox"
     );
     // Readiness, watchdog and sandbox properties that the installer validation
     // and deployment rely on.

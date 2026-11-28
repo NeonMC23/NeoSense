@@ -36,6 +36,7 @@ for required in \
     "${TOP}/bin/neosense" \
     "${TOP}/bin/neosensed" \
     "${TOP}/packaging/neosensed.service" \
+    "${TOP}/packaging/neosensed-failsafe.service" \
     "${TOP}/docs/CLI.md" \
     "${TOP}/completions/neosense.bash" \
     "${TOP}/completions/neosense.zsh" \
@@ -111,10 +112,13 @@ export NEOSENSE_SKIP_SYSTEMCTL=1
 test -x "\${NEOSENSE_PREFIX}/bin/neosense"
 test -x "\${NEOSENSE_PREFIX}/bin/neosensed"
 grep -q 'Group=root' "\${NEOSENSE_SYSTEMD_DIR}/neosensed.service"
+grep -q 'OnFailure=neosensed-failsafe.service' "\${NEOSENSE_SYSTEMD_DIR}/neosensed.service"
+grep -q -- '--fail-safe' "\${NEOSENSE_SYSTEMD_DIR}/neosensed-failsafe.service"
 test "\$("\${NEOSENSE_PREFIX}/bin/neosense" --version | awk '{print \$2}')" = "${VERSION}"
 ./uninstall.sh >"${TMP}/archive-uninstall.log"
 test ! -e "\${NEOSENSE_PREFIX}/bin/neosense"
 test ! -e "\${NEOSENSE_SYSTEMD_DIR}/neosensed.service"
+test ! -e "\${NEOSENSE_SYSTEMD_DIR}/neosensed-failsafe.service"
 INNER
     printf 'archive inspect + prebuilt install/uninstall: OK\n'
 else

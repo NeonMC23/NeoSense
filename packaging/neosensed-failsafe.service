@@ -1,0 +1,29 @@
+[Unit]
+Description=NeoSense last-resort fan fail-safe
+Documentation=https://github.com/NeonMC23/NeoSense
+# Started by OnFailure= in neosensed.service. It is not part of a normal
+# stop/restart and must never run as a side effect of a clean shutdown.
+After=neosensed.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/neosensed --fail-safe
+TimeoutStartSec=30s
+User=root
+Group=root
+
+# The helper only needs to connect to the NBFC Unix socket. It performs the
+# same automatic-mode write as the supervisor's orderly shutdown recovery, but
+# is reached only after a failed unit.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+LockPersonality=yes
+SystemCallArchitectures=native

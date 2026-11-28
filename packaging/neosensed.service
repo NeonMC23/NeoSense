@@ -3,6 +3,9 @@ Description=NeoSense thermal supervisor (sole fan-control authority)
 Documentation=https://github.com/NeonMC23/NeoSense
 After=nbfc_service.service
 Wants=nbfc_service.service
+# A failed supervisor (SIGKILL, OOM, watchdog, startup failure) starts the
+# last-resort recovery unit. A clean stop/restart must not write to the EC.
+OnFailure=neosensed-failsafe.service
 StartLimitIntervalSec=60
 StartLimitBurst=5
 
@@ -13,8 +16,6 @@ WatchdogSec=10s
 TimeoutStartSec=30s
 TimeoutStopSec=30s
 ExecStart=/usr/local/bin/neosensed --socket /run/neosense/neosensed.sock
-# Last-resort recovery after SIGKILL/OOM or an unexpected supervisor exit.
-ExecStopPost=/usr/local/bin/neosensed --fail-safe
 Restart=on-failure
 RestartSec=2s
 RuntimeDirectory=neosense

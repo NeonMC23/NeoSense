@@ -51,7 +51,7 @@ for extra in SECURITY.md CONTRIBUTING.md; do
         install -m644 "${extra}" "${STAGE}/"
     fi
 done
-install -m644 packaging/neosensed.service "${STAGE}/packaging/"
+install -m644 packaging/neosensed.service packaging/neosensed-failsafe.service "${STAGE}/packaging/"
 install -m644 docs/*.md "${STAGE}/docs/"
 
 for shell in bash zsh fish elvish powershell; do

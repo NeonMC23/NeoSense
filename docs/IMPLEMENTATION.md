@@ -49,7 +49,7 @@
 | “Fan control” overstatement | Resolved: diagnostics separate manual-path eligibility, physical feedback and physical control validation |
 | Profile refresh lost update | Resolved: profile evaluation uses the selection current at commit time |
 | Installed-build drift | Resolved: the development host runs the published 2.4.0 release; installed binaries, unit and read-only health were recorded in `docs/HOST_INSTALL.md`. Deployment was performed outside the release-audit session |
-| Manifest/lifecycle drift | Resolved: installer tests assert the unit's fail-safe ExecStopPost, absence of reset-ec, readiness/watchdog and sandbox properties |
+| Manifest/lifecycle drift | Resolved: installer tests assert the unit's `OnFailure` fail-safe unit, absence of `ExecStopPost` and `reset-ec`, readiness/watchdog and sandbox properties. A clean stop/restart therefore performs no extra EC write; the `OnFailure` transition still needs an isolated systemd re-test |
 | Feedback provenance | `hardware identity` reports `rpm_source` as `unavailable`, `hwmon`, or `provisional_ec`; neutral `rpm_channels` carry unit/raw metadata; uncalibrated EC words and unused ACPI/WMI paths are never presented as RPM |
 | Acer RPM feedback | Current kernel exposes no Acer hwmon fan input; provisional EC tach candidates are reported with `Trust::Provisional`, `usable_for_feedback=false`, `verified_rpm=false` and no logical-fan mapping. `hardware identity` reports `rpm_source=provisional_ec`, not `hwmon`. No PWM/platform_profile; identity/calibration unverified |
 | Feedback/regulation separation | `SensorHealth` exposes `usable_for_regulation`, `usable_for_feedback` and `physical_measurement`; the deprecated `usable_for_control` equals regulation eligibility. RPM can never enter temperature regulation, and feedback availability cannot enable control |
@@ -170,8 +170,8 @@ Manual lease: 15 minutes. Lease expiry, critical NBFC state, lost sensors, faile
 - `READY=1` after socket bind, permissions and initial state snapshot.
 - `WATCHDOG=1` only while health checks pass.
 - `STOPPING=1` on orderly shutdown.
-- `ExecStopPost=neosensed --fail-safe`, which sets NBFC automatic mode and verifies the result.
-- User-systemd transient tests with a fake NBFC backend validated READY, watchdog, stop, restart after SIGKILL and ExecStopPost.
+- `OnFailure=neosensed-failsafe.service`, which runs `neosensed --fail-safe` and sets NBFC automatic mode. There is no `ExecStopPost`: a clean stop/restart must not write to the EC.
+- User-systemd transient tests with a fake NBFC backend validated READY, watchdog, clean stop and restart after SIGKILL under the previous `ExecStopPost` design. The `OnFailure` split is asserted by source tests and must be re-tested in systemd.
 - The final 2.4.0 build was installed on the Acer on 2026-11-10 with a
   root-protected backup and the authorized service restart. The installed
   service reports READY, the watchdog timestamp advances, the socket is

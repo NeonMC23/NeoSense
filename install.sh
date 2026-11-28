@@ -193,7 +193,7 @@ BACKUP_DIR=""
 OLD_VERSION=""
 NEW_VERSION=""
 RUNTIME_CREATED=0
-UNIT_SOURCE="${SCRIPT_DIR}/packaging/neosensed.service"
+UNIT_NAMES="neosensed.service neosensed-failsafe.service"
 
 if [ "${DRY_RUN}" -ne 1 ]; then
     for binary in neosense neosensed; do
@@ -202,11 +202,13 @@ if [ "${DRY_RUN}" -ne 1 ]; then
             exit 1
         fi
     done
-    if [ ! -f "${UNIT_SOURCE}" ]; then
-        log_error "Missing systemd unit: ${UNIT_SOURCE}"
-        log_error "Use a complete release archive or source checkout."
-        exit 1
-    fi
+    for unit in ${UNIT_NAMES}; do
+        if [ ! -f "${SCRIPT_DIR}/packaging/${unit}" ]; then
+            log_error "Missing systemd unit: ${SCRIPT_DIR}/packaging/${unit}"
+            log_error "Use a complete release archive or source checkout."
+            exit 1
+        fi
+    done
     NEW_VERSION="$("${BINARY_DIR}/neosense" --version 2>/dev/null | awk '{print $2}' | head -n 1 || true)"
     NEW_DAEMON_VERSION="$("${BINARY_DIR}/neosensed" --version 2>/dev/null | awk '{print $2}' | head -n 1 || true)"
     if [ -z "${NEW_VERSION}" ] || [ -z "${NEW_DAEMON_VERSION}" ]; then
@@ -228,9 +230,11 @@ if [ "${DRY_RUN}" -ne 1 ]; then
             cp -a "${PREFIX}/bin/${binary}" "${BACKUP_DIR}/bin/${binary}"
         fi
     done
-    if [ -f "${SYSTEMD_DIR}/neosensed.service" ]; then
-        cp -a "${SYSTEMD_DIR}/neosensed.service" "${BACKUP_DIR}/systemd/neosensed.service"
-    fi
+    for unit in ${UNIT_NAMES}; do
+        if [ -f "${SYSTEMD_DIR}/${unit}" ]; then
+            cp -a "${SYSTEMD_DIR}/${unit}" "${BACKUP_DIR}/systemd/${unit}"
+        fi
+    done
     log_info "Backup created: ${BACKUP_DIR}"
     if [ -n "${OLD_VERSION}" ]; then
         log_info "Upgrading ${OLD_VERSION} -> neosense ${NEW_VERSION}"
@@ -255,7 +259,9 @@ rollback() {
     log_error "Installation failed; restoring the previous files."
     restore_file "${PREFIX}/bin/neosense" "${BACKUP_DIR}/bin/neosense"
     restore_file "${PREFIX}/bin/neosensed" "${BACKUP_DIR}/bin/neosensed"
-    restore_file "${SYSTEMD_DIR}/neosensed.service" "${BACKUP_DIR}/systemd/neosensed.service"
+    for unit in ${UNIT_NAMES}; do
+        restore_file "${SYSTEMD_DIR}/${unit}" "${BACKUP_DIR}/systemd/${unit}"
+    done
     if [ "${RUNTIME_CREATED}" -eq 1 ]; then
         rmdir "${RUNTIME_DIR}" 2>/dev/null || true
     fi
@@ -320,21 +326,22 @@ for binary in neosense neosensed; do
     log_success "${PREFIX}/bin/${binary}"
 done
 
-if [ -f "${UNIT_SOURCE}" ]; then
+for unit in ${UNIT_NAMES}; do
     UNIT_TMP="$(mktemp)"
-    trap 'rm -f "${UNIT_TMP}"' EXIT
     sed \
         -e "s#/usr/local/bin#${PREFIX}/bin#g" \
         -e "s#/run/neosense#${RUNTIME_DIR}#g" \
         -e "s#Group=neosense#Group=${GROUP}#g" \
         -e "s#NEOSENSE_SOCKET_GROUP=neosense#NEOSENSE_SOCKET_GROUP=${GROUP}#g" \
-        "${UNIT_SOURCE}" > "${UNIT_TMP}"
-    if ! run install -Dm644 "${UNIT_TMP}" "${SYSTEMD_DIR}/neosensed.service"; then
+        "${SCRIPT_DIR}/packaging/${unit}" > "${UNIT_TMP}"
+    if ! run install -Dm644 "${UNIT_TMP}" "${SYSTEMD_DIR}/${unit}"; then
+        rm -f "${UNIT_TMP}"
         rollback
         exit 1
     fi
-    log_success "${SYSTEMD_DIR}/neosensed.service"
-fi
+    rm -f "${UNIT_TMP}"
+    log_success "${SYSTEMD_DIR}/${unit}"
+done
 
 if [ ! -d "${RUNTIME_DIR}" ]; then
     RUNTIME_CREATED=1

@@ -131,14 +131,15 @@ if [ "${DRY_RUN}" -eq 1 ]; then
 fi
 
 if [ "${DRY_RUN}" -ne 1 ] && [ "${NEOSENSE_SKIP_SYSTEMCTL:-0}" -eq 0 ] && command -v systemctl >/dev/null 2>&1 && [ -f "${SYSTEMD_DIR}/neosensed.service" ]; then
-    log_info "Stopping the NeoSense supervisor (automatic recovery via ExecStopPost)…"
+    log_info "Stopping the NeoSense supervisor (its orderly shutdown returns fans to automatic)…"
     if ! systemctl disable --now neosensed; then
         log_error "Could not stop/disable neosensed; refusing to remove its files."
         exit 1
     fi
+    systemctl stop neosensed-failsafe 2>/dev/null || true
 fi
 
-run rm -f "${SYSTEMD_DIR}/neosensed.service"
+run rm -f "${SYSTEMD_DIR}/neosensed.service" "${SYSTEMD_DIR}/neosensed-failsafe.service"
 run rm -f "${PREFIX}/bin/neosense" "${PREFIX}/bin/neosensed"
 # Remove the legacy Bash installation (v1.x); NBFC is untouched.
 run rm -rf "${PREFIX}/share/neosense"
