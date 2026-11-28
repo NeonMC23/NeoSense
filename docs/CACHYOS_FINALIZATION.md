@@ -126,6 +126,8 @@ Verified on the real host:
 | set CPU 30%, then `SIGKILL` supervisor | `OnFailure` ran fail-safe, NBFC returned to automatic, supervisor restarted |
 | socket after NBFC restart | `600 root:root` |
 | boot enablement | `nbfc_service` and `neosensed` both enabled |
+| real-host uninstall | removed NeoSense binaries/units, stopped the supervisor, preserved `/etc/nbfc/nbfc.json`, NBFC service and user state backups |
+| real-host reinstall | fresh install, both units installed, supervisor enabled/started, manual path eligible again |
 
 The existing NBFC unit still has `ExecStopPost=/usr/bin/nbfc reset-ec`. A
 deliberate `systemctl stop nbfc_service` resets the EC (`0x03=0x00`,
@@ -194,6 +196,10 @@ Interpretation:
   `diagnose`, presets and manual commands without `sudo` or `nbfc` access.
 - The already-running graphical session predates the group membership and must
   log out/in (or reboot) once for its processes to inherit the group.
+- `neosense.sh verify` as root reports `READY_WITH_LIMITATIONS` (exit 6), not
+  `READY`, because independent RPM calibration and chassis-side identity are
+  still unverified. Manual control is nevertheless eligible and physically
+  responds.
 
 ## Remaining limits (not presented as resolved)
 
