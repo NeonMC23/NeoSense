@@ -16,7 +16,7 @@ Keep a Changelog and the project uses semantic versioning.
 
 - `packaging/nbfc/` contains the minimal 0.5.4 root-only socket patch used for
   protected manual control on the CachyOS host, with build and upgrade notes.
-- `docs/CACHYOS_FINALIZATION.md` records the host setup, live CPU/GPU actuator
+- `docs/platforms/cachyos.md` records the host setup, live CPU/GPU actuator
   observations, presets/profile tests, systemd recovery tests and remaining
   limits.
 

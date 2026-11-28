@@ -9,7 +9,7 @@ Nothing here performs a manual fan-speed test.
 The current real machine is an Acer Nitro AN515-57 running CachyOS. Its
 2026-11-28 setup, root-only NBFC patch, live actuator observations and
 remaining limits are recorded in
-[`CACHYOS_FINALIZATION.md`](CACHYOS_FINALIZATION.md). The older Nobara
+[`platforms/cachyos.md`](platforms/cachyos.md). The older Nobara
 deployment history below is retained as historical evidence.
 
 For a new installation use the unified entry point in

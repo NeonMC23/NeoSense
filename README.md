@@ -377,7 +377,7 @@ Hardware evidence and boundaries:
 | [`docs/TUI.md`](docs/TUI.md) | Views, keys, interaction and safety behavior |
 | [`docs/INSTALL.md`](docs/INSTALL.md) | Installer, dependency matrix, distribution status, recovery |
 | [`docs/HOST_INSTALL.md`](docs/HOST_INSTALL.md) | Root deployment history, upgrade, rollback, uninstall |
-| [`docs/CACHYOS_FINALIZATION.md`](docs/CACHYOS_FINALIZATION.md) | CachyOS host setup, NBFC patch, live actuator evidence and limits |
+| [`docs/platforms/cachyos.md`](docs/platforms/cachyos.md) | CachyOS host setup, NBFC patch, live actuator evidence and limits |
 | [`docs/SYSTEMD.md`](docs/SYSTEMD.md) | Unit, watchdog, IPC and fail-safe behavior |
 | [`docs/PROFILES.md`](docs/PROFILES.md) | Thermal curve engine and application boundaries |
 | [`docs/CUSTOM_PROFILES.md`](docs/CUSTOM_PROFILES.md) | Persistent curve schema, editing and recovery |
